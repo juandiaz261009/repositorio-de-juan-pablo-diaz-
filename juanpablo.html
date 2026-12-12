@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Actividad V - Juan Pablo</title>
+<style>body{font-family:Arial;background:#eef2f6;margin:0;display:grid;place-items:center;min-height:100vh}main{background:white;padding:30px;border:1px solid #ccd5df;border-radius:8px;width:min(340px,80vw)}label,input,button{display:block;width:100%;box-sizing:border-box}label{margin-top:14px}input,button{padding:10px;margin-top:7px}button{cursor:pointer;background:#174675;color:white;border:0;border-radius:4px}button.secondary{background:#e6edf5;color:#174675}small{color:#555}#mensaje{overflow-wrap:anywhere} [hidden]{display:none!important}body{display:block;background:#edf2f7;color:#34495e}header{background:#34495e;color:white;padding:48px 8%;}header h1{font-size:clamp(32px,6vw,58px);margin:12px 0}header a{color:white} .acciones{padding:24px 8%;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:16px}.acciones article{background:white;padding:18px;border-radius:8px}main{margin:24px auto 40px}button{background:#355d85}button.secondary{background:#e2f0e5;color:#34495e}</style></head>
+<body><header><strong>ReCiclo | Campaña ambiental</strong><h1>Dale otra vida a tus equipos</h1><p>Reciclar aparatos electrónicos protege el ambiente.</p><svg viewBox="0 0 100 90" width="120"><path d="M50 10 L85 65 H15 Z" fill="none" stroke="white" stroke-width="7" stroke-dasharray="35 8"/></svg><p><a href="#login">Participa en la campaña</a></p></header><section class="acciones"><article><h2>Separa</h2><p>Clasifica cables y equipos.</p></article><article><h2>Reutiliza</h2><p>Dona aparatos funcionales.</p></article><article><h2>Entrega</h2><p>Busca un punto de recolección.</p></article></section><main><section id="login"><h2>Inicio de sesión</h2><form id="formulario"><label for="usuario">Usuario (correo de prueba)</label><input id="usuario" type="email" required autocomplete="username"><label for="clave">Contraseña de prueba</label><input id="clave" type="password" required autocomplete="current-password"><button type="submit">Enviar</button><button type="button" class="secondary" id="registro">Crear cuenta de prueba</button></form><p id="mensaje" role="status"></p><small>Actividad académica. No uses tu contraseña institucional.</small></section><section id="bienvenida" hidden><h2>¡Bienvenido!</h2><p>Inicio de sesión correcto en Supabase.</p><p id="correo"></p><button id="salir">Cerrar sesión</button></section><hr><small>Juan Pablo — Actividad V</small></main>
+<script>
+const URL = 'https://hypxybgvxvpwfqflijty.supabase.co';
+const KEY = 'sb_publishable_x6A2XiGzM9F2Qlk9xwBUvA_UK3HoJJz';
+const $ = id => document.getElementById(id);
+let token = null;
+async function autenticar(registrar) {
+ if (!$('formulario').reportValidity()) return;
+ const email = $('usuario').value.trim();
+ const password = $('clave').value;
+ $('mensaje').textContent = 'Conectando con Supabase...';
+ const botones = $('formulario').querySelectorAll('button');
+ botones.forEach(b => b.disabled = true);
+ try {
+  const ruta = registrar ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password';
+  const respuesta = await fetch(URL + ruta, {method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email,password})});
+  const datos = await respuesta.json();
+  if (!respuesta.ok) {
+   const detalle = datos.msg || datos.message || datos.error_description || datos.error_code || 'Error HTTP '+respuesta.status;
+   $('mensaje').textContent = (!registrar && datos.error_code === 'invalid_credentials' ? 'Usuario inválido. ' : '') + detalle;
+   return;
+  }
+  if (!datos.access_token) { $('mensaje').textContent = 'Solicitud de registro recibida. Si se requiere confirmación, revisa tu correo y después inicia sesión.'; return; }
+  token = datos.access_token;
+  $('correo').textContent = datos.user?.email || email;
+  $('clave').value = '';
+  $('login').hidden = true;
+  $('bienvenida').hidden = false;
+ } catch(e) { $('mensaje').textContent = 'Error de conexión: '+e.message; }
+ finally { botones.forEach(b => b.disabled = false); }
+}
+$('formulario').addEventListener('submit', e => {e.preventDefault();autenticar(false);});
+$('registro').addEventListener('click', () => autenticar(true));
+$('salir').addEventListener('click', async () => {
+ try {if(token) await fetch(URL+'/auth/v1/logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+token}});} catch(e) {}
+ token=null;$('formulario').reset();$('mensaje').textContent='';$('bienvenida').hidden=true;$('login').hidden=false;
+});
+</script></body></html>
